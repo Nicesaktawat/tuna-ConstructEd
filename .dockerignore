@@ -1,0 +1,11 @@
+.env
+.env.*
+.git
+.github
+.data
+node_modules
+test
+docs
+supabase
+*.log
+.DS_Store

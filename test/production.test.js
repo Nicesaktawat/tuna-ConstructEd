@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {createRateLimiter,createHealthServer} from '../src/production.js';
+const msg=(id,text='hello')=>({message:{chat:{id,type:'private'},text}});
+test('per-user rate limits reset and privacy commands remain accessible',()=>{
+ let now=0;
+ const check=createRateLimiter({TUNA_REQUESTS_PER_MINUTE:2,TUNA_REQUESTS_PER_DAY:3},()=>now);
+ assert.equal(check(msg(1)).allowed,true);
+ assert.equal(check(msg(1)).allowed,true);
+ assert.deepEqual(check(msg(1)),{allowed:false,notify:true});
+ assert.deepEqual(check(msg(1)),{allowed:false,notify:false});
+ assert.equal(check(msg(1,'/delete')).allowed,true);
+ assert.equal(check(msg(2)).allowed,true);
+ now+=60000;
+ assert.equal(check(msg(1)).allowed,true);
+ assert.equal(check(msg(1)).allowed,false);
+ now+=86400000;
+ assert.equal(check(msg(1)).allowed,true);
+});
+test('global quota bounds multiple learner IDs and does not block /privacy',()=>{
+ const check=createRateLimiter({TUNA_GLOBAL_REQUESTS_PER_DAY:2},()=>0);
+ assert.equal(check(msg(1)).allowed,true);
+ assert.equal(check(msg(2)).allowed,true);
+ assert.equal(check(msg(3)).allowed,false);
+ assert.equal(check(msg(3,'/privacy')).allowed,true);
+});
+test('readiness returns only generic status and other routes are not exposed',async t=>{
+ let ready=false;
+ const server=createHealthServer({port:0,host:'127.0.0.1',isReady:()=>ready});
+ t.after(()=>server.close());
+ await once(server,'listening');
+ const url='http://127.0.0.1:'+server.address().port;
+ const starting=await fetch(url+'/healthz');
+ assert.equal(starting.status,503);
+ assert.deepEqual(await starting.json(),{status:'unavailable'});
+ ready=true;
+ const running=await fetch(url+'/healthz');
+ assert.equal(running.status,200);
+ assert.deepEqual(await running.json(),{status:'ready'});
+ assert.equal((await fetch(url+'/')).status,404);
+});

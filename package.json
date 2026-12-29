@@ -1,0 +1,15 @@
+{
+  "name": "patience-learning-companion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "test": "node --test",
+    "check": "node --env-file-if-exists=.env src/check.js",
+    "network": "node src/network.js"
+  }
+}
