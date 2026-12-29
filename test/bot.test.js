@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeBot} from '../src/bot.js';
 import {fresh} from '../src/engine.js';
-function setup(decideOverride,now=Date.now,voiceText="สวัสดี hello",adaptOverride,photos=async()=>null,drawOverride){
+function setup(decideOverride,now=Date.now,voiceText="สวัสดี hello",adaptOverride,photos=async()=>null,drawOverride,immediatePictures=false){
  const state=new Map(),sent=[],media=[],spoken=[],photoDetails=[];
  const db={get:async id=>structuredClone(state.get(id)||fresh()),save:async(id,s)=>state.set(id,structuredClone(s)),delete:async id=>state.delete(id)};
  const tg={text:async(id,t,x)=>sent.push({id,t,x}),call:async()=>{},file:async()=>Buffer.from('test'),voice:async(id,b)=>media.push(['voice',id]),photo:async(id,b,caption)=>{media.push(['photo',id]);photoDetails.push({b,caption});return {message_id:1000+media.length,photo:[{file_id:'photo-file-'+media.length}]}}};
  const ai={adapt:adaptOverride,decide:decideOverride|| (async(s,a,input,img)=>({reply:img?'This is a photo.':'Hello! '+input,kind:'chat'})),transcribe:async(...args)=>typeof voiceText==='function'?voiceText(...args):voiceText,speak:async(text)=>{spoken.push(text);return Buffer.from('voice')},draw:drawOverride|| (async()=>Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64'))};
- const handle=makeBot({tg,db,ai,now,photos});let i=0;
+ const handle=makeBot({tg,db,ai,now,photos,immediatePictures});let i=0;
  const msg=(x,id=1)=>handle({update_id:++i,message:{chat:{id,type:'private'},...x}});
  const cb=(data,id=1)=>handle({update_id:++i,callback_query:{id:'x',data,message:{chat:{id,type:'private'}}}});
  return {state,sent,media,spoken,photoDetails,msg,cb,handle};
@@ -320,4 +320,13 @@ test('cached Thai-script pronunciation never leaks as English guide on follow-up
  const x=setup();await onboard(x);await x.msg({text:'Hi i want to learn thai'});
  const s=x.state.get('1');s.lastSpoken={text:'ขอข้าวหนึ่งจานครับ/ค่ะ',turn:1,meaning:'I would like one plate of rice.',reading:'ขอ-ข้าว-หนึ่ง-จาน-ครับ/ค่ะ'};x.state.set('1',s);
  await x.msg({text:'How do I pronounce it?'});assert.match(x.sent.at(-1).t,/khaw khao neung jaan khrap/);
+});
+
+test('edge delivery sends prepared photo immediately without an isolate-dependent photo button',async()=>{
+ const {lookupPhoto}=await import('../src/visuals.js');
+ const x=setup(async()=>{throw Error('provider offline')},Date.now,'',undefined,lookupPhoto,undefined,true);
+ await onboard(x);await x.msg({text:'Hi i want to learn thai'});await x.msg({text:'How do I say Apple in Thai?'});
+ const m=x.sent.at(-1);assert.match(m.t,/แอปเปิล/);
+ assert.equal(m.x.reply_markup.inline_keyboard.flat().some(b=>b.callback_data.startsWith('photo:')),false);
+ assert.equal(x.photoDetails.length,1);assert.match(x.photoDetails[0].caption,/Apple15112024/);
 });

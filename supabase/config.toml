@@ -1,0 +1,2 @@
+[functions.tuna]
+verify_jwt = false

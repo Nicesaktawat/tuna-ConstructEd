@@ -5,8 +5,8 @@
 node_modules/
 *.log
 .DS_Store
-supabase/functions/
-supabase/config.toml
+supabase/functions/tuna/lib/
+supabase/functions/tuna-source.txt
 supabase/.temp/
 .railway/
 coverage/

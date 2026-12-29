@@ -1,3 +1,4 @@
+import {Buffer} from 'node:buffer';
 import {readFile} from 'node:fs/promises';
 // Small multilingual concept dictionary. Only these generic vocabulary terms go to Commons,
 // never raw messages, personal details, pictures, or conversation history.

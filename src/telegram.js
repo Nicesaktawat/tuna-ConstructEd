@@ -1,3 +1,4 @@
+import {Buffer} from 'node:buffer';
 export function telegram(token){
   const base='https://api.telegram.org/bot'+token+'/';
   async function call(method,data={},timeout=40000,signal=null){

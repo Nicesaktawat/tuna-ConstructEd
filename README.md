@@ -49,7 +49,7 @@ The JavaScript engine decides when to teach, clarify, repair, defer, or test; th
 6. Ask to practice every day at 8 PM and confirm the time zone.
 7. Try /test, /progress and /evidence.
 
-The public demo is available when the worker is running. The recorded demonstration shows actual prototype interactions; it is not a controlled learning-effectiveness study.
+The public demo is served by a Supabase Edge Function using Telegram webhook delivery and database Cron for reminders. The recorded demonstration shows actual prototype interactions; it is not a controlled learning-effectiveness study.
 
 ## Run locally
 
@@ -66,7 +66,7 @@ npm run check
 npm start
 ```
 
-Run only one worker per Telegram token. A webhook and polling worker cannot coexist. For Docker and always-on hosting, see [deployment instructions](docs/DEPLOYMENT.md).
+For local development, use a separate test bot token while the deployed webhook is active. Run only one worker per Telegram token. A webhook and polling worker cannot coexist. For Docker and always-on hosting, see [deployment instructions](docs/DEPLOYMENT.md).
 
 ## Evaluation and next steps
 
@@ -80,6 +80,6 @@ Next: properly consented pilot, validated human grading, durable delivery and re
 
 Private Telegram chats only, consent before learning, and AI disclosure. The app persists bounded text history, learning state, preferences, optional trip goals and schedules in Supabase. Raw voice/photo uploads are not stored by this app; Telegram and AI provider retention are separate. /delete removes the app's learner record, not Telegram or provider records. Do not submit sensitive information. AI judgments, approximate pronunciations and speech transcripts can be wrong.
 
-The worker is a production-deployable, **single-instance hackathon prototype**, not a validated educational or enterprise-grade service. API cost controls are best-effort and in-memory; delivery, privacy compliance, and independent evaluation need further work before broad rollout.
+The webhook and worker are production-deployable **hackathon prototypes**, not a validated educational or enterprise-grade service. API cost controls are best-effort and in-memory (per serverless isolate); delivery, privacy compliance, and independent evaluation need further work before broad rollout.
 
 [Deployment & security](docs/DEPLOYMENT.md) · [Detailed development history](docs/CHANGELOG.md) · [Image credits](assets/photos/README.md)

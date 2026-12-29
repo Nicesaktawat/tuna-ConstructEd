@@ -1,6 +1,6 @@
 # Production deployment
 
-Tuna runs as a long-polling Node.js worker. It needs continuous outbound internet access to Telegram, OpenAI, Supabase and optionally Wikimedia. No publicly exposed HTTP endpoint is required; the optional HTTP endpoint is for readiness probes only.
+Tuna supports a long-polling Node.js worker and a Supabase Edge Function webhook. It needs continuous outbound internet access to Telegram, OpenAI, Supabase and optionally Wikimedia. No publicly exposed HTTP endpoint is required; the optional HTTP endpoint is for readiness probes only.
 
 ## Required private configuration
 
@@ -38,4 +38,8 @@ GitHub Actions runs offline regression tests and builds the Docker image without
 
 One instance only: update processing and reminders need durable claims/outbox for multi-instance operation. Reminders depend on uptime; delivery failures are not guaranteed to replay. Rate limits are bounded in-memory best-effort controls, not a distributed quota. No production monitoring dashboard, formal security audit, legal-compliance certification or validated quality study is included. Configure provider budget limits, backups, incident monitoring and retention policies before broad availability.
 
-The earlier Supabase Edge preview is not a supported deployment target for this release; only migrations and the Node worker are included in the public repository.
+## Supabase Edge deployment (v1.0.1)
+The live submission uses the Edge Function, sharing the same source modules with the Node worker. Generate the bundle with `npm run build:edge`. Set `TELEGRAM_BOT_TOKEN`, `OPENAI_API_KEY`, `TUNA_WEBHOOK_SECRET` and a distinct `TUNA_CRON_SECRET` via private Supabase function secrets. Generate both authentication secrets independently. Supabase supplies its own server-side database credentials. Deploy `supabase functions deploy tuna --project-ref YOUR_PROJECT --no-verify-jwt --use-api`. JWT verification is disabled because Telegram uses its own secret-token header; the function rejects unauthenticated calls. The admin endpoint uses a separate secret. Call POST with `{"admin":"health"}` and the private `x-tuna-cron-secret` header before setting the Telegram webhook with its distinct secret token and max_connections=1. Do not drop pending updates or run polling simultaneously.
+
+For schedules, enable Supabase Cron and pg_net, store the function URL and cron secret in Vault under `tuna_edge_url` and `tuna_cron_secret`, then run `supabase/schedule-reminders.sql`. The cron job only invokes the function when a reminder is due. Edge reminders send a practice invitation rather than generating an expensive AI challenge in the cron invocation.
+Prepared pictures are delivered immediately in Edge mode, since in-memory photo caches might not survive between webhook requests. Rate limiting is per isolate, and occasional webhook retry/cron race, cold start, instance lifetime, and provider outages remain operational limitations. Monitor the Free plan's invocation quota and OpenAI usage. Use a separate bot for local tests.

@@ -1,6 +1,6 @@
 {
   "name": "patience-learning-companion",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "test": "node --test",
     "check": "node --env-file-if-exists=.env src/check.js",
-    "network": "node src/network.js"
+    "network": "node src/network.js",
+    "build:edge": "node scripts/build-edge.mjs"
   }
 }

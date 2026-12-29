@@ -23,7 +23,7 @@ const scheduleText=s=>{
   return a.mode==='once'?localized(s,'✅ บันทึกนัดเรียน'+language+'แล้ว!\n'+when+' ('+zone+')\nถึงเวลาเราจะทักมาชวนเรียนครั้งเดียว 😊','✅ '+language+' lesson scheduled for '+when+' ('+zone+'). I’ll send one invitation.','✅ 已预约'+language+'学习：'+when+'（'+zone+'）。届时提醒一次。'):localized(s,'✅ บันทึกนัดเรียน'+language+'ทุกวันเวลา '+when+' ('+zone+') แล้ว พิมพ์หยุดเตือนเมื่อไรก็ได้ 😊','✅ Daily '+language+' practice scheduled at '+when+' ('+zone+'). Say “stop reminders” anytime.','✅ 每天 '+when+'（'+zone+'）提醒你学习'+language+'。随时可以说“停止提醒”。');
 };
 const privacy='I’m Tuna, an AI study companion, not a human. I use Telegram and an AI provider to process messages, voice and photos. Your recent conversation text, learning preferences, optional travel learning goal, aggregate study activity, optional reminder schedule and learning evidence are stored in our database. Raw voice and photos are not stored by our app, but platform/provider handling still applies. Avoid sensitive information. /delete removes your learning record from our database; it does not delete Telegram messages or provider records. If you are a child, use only with guardian/educator approval. Continue only if you agree.';
-export function makeBot({tg,db,ai,now=Date.now,photos=lookupPhoto}) {
+export function makeBot({tg,db,ai,now=Date.now,photos=lookupPhoto,immediatePictures=false}) {
   // Only ready media bytes are cached; never persist generated pictures or user data.
   const prepared=new Map(),failures=new Map(),generatedAt=new Map();
   const ttl=15*60000,limit=24;
@@ -553,7 +553,7 @@ export function makeBot({tg,db,ai,now=Date.now,photos=lookupPhoto}) {
       if(showReading&&!reading&&!pinyin)message+='\n\n'+localized(s,'ยังไม่มีคำอ่านที่มั่นใจ ลองกดฟังเสียงตัวอย่างนะ','A reliable romanized guide is not available yet. Tap the audio example to hear it.','暂时没有可靠读音提示，可以听示范。');
       if(emoji)message=emoji+' '+message;
       const keys=[[{text:listenLabel[s.native],callback_data:'listen:'+s.turn}]];
-      if(readyPicture)keys.push([{text:readyPicture.kind==='real'?localized(s,'📷 ดูรูปจริง','📷 Real photo','📷 真实照片'):localized(s,'🖼️ ดูภาพประกอบ AI','🖼️ View AI illustration','🖼️ 查看AI插图'),callback_data:'photo:'+s.turn}]);
+      if(readyPicture&&!immediatePictures)keys.push([{text:readyPicture.kind==='real'?localized(s,'📷 ดูรูปจริง','📷 Real photo','📷 真实照片'):localized(s,'🖼️ ดูภาพประกอบ AI','🖼️ View AI illustration','🖼️ 查看AI插图'),callback_data:'photo:'+s.turn}]);
       extra={reply_markup:{inline_keyboard:keys}};
     }
     if(result.outcome==='independent-transfer'&&s.trip&&action.tripScene&&(s.trip.evidence?.[action.tripScene]?.covered||[]).length>=2){
@@ -570,7 +570,7 @@ export function makeBot({tg,db,ai,now=Date.now,photos=lookupPhoto}) {
     await save();
     const sent=await send(message,extra);
     if(lesson){tagLesson(s,lesson,sent);await save();}
-    if(readyPicture&&wantVisual){const pic=await deliverPicture(readyPicture);if(lesson&&pic){tagLesson(s,lesson,pic);await save();}}
+    if(readyPicture&&(wantVisual||immediatePictures)){const pic=await deliverPicture(readyPicture);if(lesson&&pic){tagLesson(s,lesson,pic);await save();}}
     if(!testing&&!activeTest&&((modality==='voice'&&s.voice)||media.audio||((s.learning?.preference==='audio'||action.strategy==='audio'||action.nextStrategy==='audio')&&phrase&&s.voice))){
       try{await tg.call('sendChatAction',{chat_id:id,action:'record_voice'});const audio=await ai.speak(phrase||result.reply);const voiceMessage=await tg.voice(id,audio);if(lesson){tagLesson(s,lesson,voiceMessage);await save();}}
       catch{await send('Voice reply unavailable right now. You can read the text above.')}

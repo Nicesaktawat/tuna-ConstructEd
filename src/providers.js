@@ -1,3 +1,5 @@
+import process from 'node:process';
+import {Buffer} from 'node:buffer';
 import {safeReading,safePinyin,hasReadingGuide,guideInstruction} from './pronunciation.js';
 import {LANG,clip,validTransfer,fallbackTransfer} from './engine.js';
 const env=process.env;
